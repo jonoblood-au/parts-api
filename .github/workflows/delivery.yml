@@ -1,0 +1,33 @@
+name: Parts Helm delivery
+run-name: ${{ inputs.first_install && 'First install' || 'Release' }} · ${{ github.sha }}
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'deploy/values-*.yaml'
+      - '.github/workflows/delivery.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      first_install:
+        description: Wait for initial operator provisioning of both releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  delivery:
+    uses: jonoblood-au/platform-workflows/.github/workflows/helm-delivery.yml@e2470fddd35f5d7b5a827dc0806bf0c27610fb31 # v2.1.0
+    with:
+      app_directory: app
+      environment_variable: APP_ENV
+      first_install: ${{ github.event_name == 'workflow_dispatch' && inputs.first_install }}
+      dev_deployment: parts-api
+      prod_deployment: parts-api-prod
+    secrets:
+      OCP_TOKEN: ${{ secrets.OCP_TOKEN }}

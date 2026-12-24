@@ -1,0 +1,75 @@
+# Shared lab only. ConfigMap discovery and creation apply across this namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: parts-deployer
+  namespace: jono-blood-dev
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: parts-release
+  namespace: jono-blood-dev
+rules:
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - get
+  - patch
+  resourceNames:
+  - parts-api
+- apiGroups:
+  - ''
+  resources:
+  - services
+  verbs:
+  - get
+  - patch
+  resourceNames:
+  - parts-api
+- apiGroups:
+  - route.openshift.io
+  resources:
+  - routes
+  verbs:
+  - get
+  - patch
+  resourceNames:
+  - parts-api
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - list
+  - create
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - get
+  - update
+  resourceNames:
+  - sh.helm.release.v1.parts-api.v1
+  - sh.helm.release.v1.parts-api.v2
+  - sh.helm.release.v1.parts-api.v3
+  - sh.helm.release.v1.parts-api.v4
+  - sh.helm.release.v1.parts-api.v5
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: parts-release
+  namespace: jono-blood-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: parts-release
+subjects:
+- kind: ServiceAccount
+  name: parts-deployer
+  namespace: jono-blood-dev
